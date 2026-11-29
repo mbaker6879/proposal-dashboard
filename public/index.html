@@ -155,7 +155,7 @@ label.as:has(input[type=checkbox]),.chk{min-height:44px}
     </div>
     <div class="acts">
       <label class="as" for="actor">Acting as
-        <select id="actor"><option>Land tech</option><option>Johnny</option><option>Blake</option><option>Jordan</option></select>
+        <select id="actor"><option>Samantha</option><option>Johnny</option><option>Blake</option><option>Jordan</option></select>
       </label>
       <button class="pri" id="newBtn" type="button">New proposal</button>
     </div>
@@ -211,7 +211,7 @@ label.as:has(input[type=checkbox]),.chk{min-height:44px}
   </form>
 </dialog>
 <dialog id="whoD" aria-labelledby="whoH"><div class="dh"><div><h2 id="whoH">Who is using this device?</h2><p class="sub">Steps and notes you record are stamped with this name. You can change it later under Acting as.</p></div></div>
-<div class="db"><div class="who"><button type="button" data-who="Land tech">Land tech</button><button type="button" data-who="Johnny">Johnny</button><button type="button" data-who="Blake">Blake</button><button type="button" data-who="Jordan">Jordan</button></div></div></dialog>
+<div class="db"><div class="who"><button type="button" data-who="Samantha">Samantha</button><button type="button" data-who="Johnny">Johnny</button><button type="button" data-who="Blake">Blake</button><button type="button" data-who="Jordan">Jordan</button></div></div></dialog>
 <div class="toast" id="toast" role="status" title="Tap to dismiss"></div>
 
 <script>
@@ -247,17 +247,17 @@ function toast(m,long){const t=$('#toast');if(!t)return;t.onclick=()=>t.classLis
 function seed(){
   const mk=(type,operator,well,county,entity,afe,recv,period,step,notes,extra)=>{
     const r=Object.assign({id:newId(),type,operator,well,county,entity,afe,received:rel(recv),period,due:iso(add(parse(rel(recv)),period)),rig:period===2,step,hold:false,
-      files:[{name:'Proposal packet (demo placeholder).pdf'}],notes,history:[{t:fmtDate(rel(recv)),who:'Land tech',what:'Logged and scanned'}]},extra||{});
-    const acts=['Sent to Johnny','Johnny approved','Blake approved','Jordan signed'],who=['Land tech','Johnny','Blake','Jordan'];
+      files:[{name:'Proposal packet (demo placeholder).pdf'}],notes,history:[{t:fmtDate(rel(recv)),who:'Samantha',what:'Logged and scanned'}]},extra||{});
+    const acts=['Sent to Johnny','Johnny approved','Blake approved','Jordan signed'],who=['Samantha','Johnny','Blake','Jordan'];
     for(let s=1;s<=Math.min(r.step,4);s++)r.history.push({t:'',who:who[s-1],what:acts[s-1]});
-    if(r.step===5)r.history.push({t:fmtDate(r.returned),who:'Land tech',what:'Returned to operator: '+r.election});
+    if(r.step===5)r.history.push({t:fmtDate(r.returned),who:'Samantha',what:'Returned to operator: '+r.election});
     return r};
   const n=(who,d,text)=>({who,t:fmtDate(rel(d)),text});
   return [
     mk('Well proposal','Sandhill Crane Operating','Bluestem 14-23 Unit 2H','Martin',ENTITIES[0],9850000,-27,30,2,[n('Johnny',-20,'Title and WI check out against the JOA. Recommend consent.')]),
     mk('Well proposal','Mesquite Flats Energy','Coyote Draw 7 Unit 1H and 2H','Howard',ENTITIES[1],21400000,-29,30,3,[n('Johnny',-22,'Two well proposal, same pad. Recommend consent on both.'),n('Blake',-3,'Costs in line with their last pad. Approved.')]),
     mk('Workover','Lone Windmill Operating','Harper 22 #3, rod pump repair','Midland',ENTITIES[0],185000,-12,30,1,[]),
-    mk('Well proposal','Sandhill Crane Operating','Bluestem 14-23 Unit 4H','Martin',ENTITIES[0],10120000,-1,2,1,[n('Land tech',-1,'Rig on location. 48 hour election, flagged to Johnny by phone.')]),
+    mk('Well proposal','Sandhill Crane Operating','Bluestem 14-23 Unit 4H','Martin',ENTITIES[0],10120000,-1,2,1,[n('Samantha',-1,'Rig on location. 48 hour election, flagged to Johnny by phone.')]),
     mk('Workover','Mesquite Flats Energy','Coyote Draw 7 1H, ESP replacement','Howard',ENTITIES[1],412000,-31,30,2,[n('Johnny',-24,'Fine on scope.'),n('Blake',-6,'Asked the operator for a revised AFE; pump cost looks high.')],{hold:true}),
     mk('Well proposal','Two Forks Petroleum','Antelope Ridge 30-19 3BH','Glasscock',ENTITIES[2],8760000,-8,30,0,[]),
     mk('Workover','Two Forks Petroleum','Antelope Ridge 30 #1, recompletion','Glasscock',ENTITIES[2],640000,-20,30,4,[n('Johnny',-16,'Recommend consent.'),n('Blake',-11,'Approved.')]),
@@ -440,7 +440,7 @@ document.addEventListener('click',e=>{
 });
 $('#rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-open]');if(o)openRec(o.dataset.open)}});
 ['#q','#typeF','#showClosed'].forEach(s=>$(s).addEventListener('input',render));
-const a0=ls.get('actor');if(a0)$('#actor').value=a0;
+let a0=ls.get('actor');if(a0==='Land tech'){a0='Samantha';ls.set('actor',a0)}if(a0)$('#actor').value=a0;
 $('#whoD').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;$('#actor').value=b.dataset.who;ls.set('actor',b.dataset.who);$('#whoD').close();toast('Acting as '+b.dataset.who+'.')});
 $('#whoD').addEventListener('cancel',e=>e.preventDefault());
 $('#actor').addEventListener('change',e=>ls.set('actor',e.target.value));

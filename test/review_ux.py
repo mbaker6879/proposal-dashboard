@@ -75,7 +75,7 @@ MEASURE = r"""
 """
 
 
-async def page_for(b, db, size, code=EDIT, fast=True, actor='Land tech'):
+async def page_for(b, db, size, code=EDIT, fast=True, actor='Samantha'):
     ctx = await b.new_context(**SIZES[size])
     pg = await ctx.new_page()
     if fast: await pg.add_init_script(FAST_SYNC)
