@@ -52,7 +52,7 @@ button.link{border:0;background:none;padding:0 6px;color:var(--mute);text-decora
 .strip h2{font-size:16px}.strip p{margin:2px 0 12px;color:var(--mute);font-size:14px}
 .days{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;align-items:end;height:84px;border-bottom:1px solid var(--line)}
 .day{display:flex;flex-direction:column-reverse;gap:3px;align-items:center;height:100%;padding-bottom:4px}
-.day.today{background:linear-gradient(transparent,var(--gry))}
+.day.today{background:linear-gradient(transparent,var(--gry))}.day.late{background:var(--redbg)}
 .mark{width:min(14px,100%);aspect-ratio:1;border-radius:3px;border:0;padding:0;min-height:0;cursor:pointer}
 .mark.r{background:var(--red)}.mark.a{background:var(--amb)}.mark.g{background:var(--grn)}
 .ticks{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:4px}
@@ -122,7 +122,7 @@ pre,.scroll{overflow-x:auto}
 .gate{margin-top:8vh}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
-<header class="brand"><div class="in"><span class="mark-w"><img src="/icons/icon.svg" alt="" width="34" height="34"><span class="word"><b>FORTRESS</b><small>ENERGY</small></span></span><span class="tag">Proposal Dashboard</span></div></header>
+<header class="brand"><div class="in"><span class="mark-w"><img src="/icons/icon-light.svg" alt="" width="34" height="34"><span class="word"><b>FORTRESS</b><small>ENERGY</small></span></span><span class="tag">Proposal Dashboard</span></div></header>
 <section class="band gate" id="gate" hidden>
   <h1>Proposal Dashboard</h1>
   <p class="sub">Enter the workspace code you were given. This device will remember it.</p>
@@ -153,7 +153,7 @@ pre,.scroll{overflow-x:auto}
 
   <section class="strip" aria-labelledby="stripH">
     <h2 id="stripH">Response deadlines, next 30 days</h2>
-    <p>Each square is one open proposal on the day its election is due. Tap a square to open it.</p>
+    <p>Each square is one open proposal on the day its election is due; the shaded column at the left holds overdue ones. Tap a square to open it.</p>
     <div class="days" id="days"></div>
     <div class="ticks" id="ticks"></div>
   </section>
@@ -309,9 +309,9 @@ function render(){
   $('#tiles').innerHTML=tiles.map(([k,l,n])=>`<button type="button" class="tile${tileF===k?' on':''}${k==='late'&&n?' hot':''}" data-tile="${k}" aria-pressed="${tileF===k}"><b>${n}</b><span>${l}</span></button>`).join('');
   const cols=Array.from({length:32},()=>[]);
   open.forEach(r=>{const d=left(r);cols[d<0?0:Math.min(d,30)+1].push(r)});
-  $('#days').innerHTML=cols.map((c,i)=>`<div class="day${i===1?' today':''}">${c.map(r=>`<button type="button" class="mark ${tone(r)}" data-open="${esc(r.id)}" title="${esc(r.well)}: ${esc(dueLabel(r))}" aria-label="${esc(r.well)}, ${esc(dueLabel(r))}"></button>`).join('')}</div>`).join('');
-  const tk={0:'Late',1:'Today',8:'+7',15:'+14',22:'+21',31:'+30'};
-  $('#ticks').innerHTML=cols.map((_,i)=>`<span class="${i===0||i===1||i===31||i===15?'k':''}">${tk[i]||''}</span>`).join('');
+  $('#days').innerHTML=cols.map((c,i)=>`<div class="day${i===1?' today':''}${i===0?' late':''}"${i===0?' title="Overdue"':''}>${c.map(r=>`<button type="button" class="mark ${tone(r)}" data-open="${esc(r.id)}" title="${esc(r.well)}: ${esc(dueLabel(r))}" aria-label="${esc(r.well)}, ${esc(dueLabel(r))}"></button>`).join('')}</div>`).join('');
+  const tk={1:'Today',8:'+7',15:'+14',22:'+21',31:'+30'};
+  $('#ticks').innerHTML=cols.map((_,i)=>`<span class="${i===1||i===31||i===15?'k':''}">${tk[i]||''}</span>`).join('');
   const q=$('#q').value.trim().toLowerCase(), tf=$('#typeF').value, sc=$('#showClosed').checked;
   let rows=all.filter(r=>(sc||r.step<5)&&(!tf||r.type===tf)&&(!q||(r.operator+' '+r.well+' '+r.county).toLowerCase().includes(q)));
   if(tileF)rows=rows.filter(r=>r.step<5&&({johnny:r.step===1,blake:r.step===2,jordan:r.step===3,week:left(r)<=7,late:left(r)<0})[tileF]);
