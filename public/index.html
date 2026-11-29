@@ -95,7 +95,7 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .form .full{grid-column:1/-1}.chk{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--ink)!important}
 .chk input{min-height:0;width:20px;height:20px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--char);color:#fff;padding:10px 16px;border-radius:0;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));z-index:10;box-shadow:0 6px 24px rgba(0,0,0,.25);transform:translateX(-50%);background:var(--char);color:#fff;padding:10px 16px;border-radius:0;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:860px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -120,6 +120,20 @@ pre,.scroll{overflow-x:auto}
 .foot .in{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
 .foot button.link{color:#cfcdc8}
 .gate{margin-top:8vh}
+.dh .link,#outBtn{min-height:44px;min-width:44px}
+label.as:has(input[type=checkbox]),.chk{min-height:44px}
+.toast{pointer-events:auto;cursor:pointer}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.who button{min-height:56px}
+@media(max-width:600px){
+ .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .tile{min-height:0;padding:8px 10px}.tile b{font-size:24px}.tile span{font-size:12px;line-height:1.3}
+ .hero .band{padding-top:16px}.hero .acts{width:100%}.hero .acts .as{flex:1}.hero .acts .as select{flex:1}
+ .strip{padding:12px}.strip p{display:none}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .df{padding:10px 14px;gap:6px}.df button{flex:1 1 0;padding:0 6px;font-size:11px;letter-spacing:.06em}.df button.pri{flex:1 1 100%;font-size:12px;letter-spacing:.1em}
+ .hero .acts .as select{min-width:140px}
+}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="brand"><div class="in"><span class="mark-w"><img src="/icons/icon-light.svg" alt="" width="34" height="34"><span class="word"><b>FORTRESS</b><small>ENERGY</small></span></span><span class="tag">Proposal Dashboard</span></div></header>
@@ -178,7 +192,7 @@ pre,.scroll{overflow-x:auto}
 <dialog id="rec" aria-labelledby="recH"></dialog>
 <dialog id="newD" aria-labelledby="newH">
   <form id="newF">
-    <div class="dh"><div><h2 id="newH">Log a new proposal</h2><p class="sub">From the mailed packet. The response date fills in from the election period.</p></div><button type="button" class="link" data-close>Close</button></div>
+    <div class="dh"><div><h2 id="newH">Log a new proposal</h2><p class="sub" id="newSub">From the mailed packet. The response date fills in from the election period.</p></div><button type="button" class="link" data-close>Close</button></div>
     <div class="db"><div class="form">
       <label>Type<select name="type"><option>Well proposal</option><option>Workover</option></select></label>
       <label>Operator<input name="operator" list="ops" required></label>
@@ -196,7 +210,9 @@ pre,.scroll{overflow-x:auto}
     <div class="df"><button type="button" data-close>Cancel</button><button class="pri" type="submit" id="newSave">Add to queue</button></div>
   </form>
 </dialog>
-<div class="toast" id="toast" role="status"></div>
+<dialog id="whoD" aria-labelledby="whoH"><div class="dh"><div><h2 id="whoH">Who is using this device?</h2><p class="sub">Steps and notes you record are stamped with this name. You can change it later under Acting as.</p></div></div>
+<div class="db"><div class="who"><button type="button" data-who="Land tech">Land tech</button><button type="button" data-who="Johnny">Johnny</button><button type="button" data-who="Blake">Blake</button><button type="button" data-who="Jordan">Jordan</button></div></div></dialog>
+<div class="toast" id="toast" role="status" title="Tap to dismiss"></div>
 
 <script>
 {
@@ -226,7 +242,7 @@ async function rpc(fn,args){
   if(!res.ok){let m='';try{m=(await res.json()).message}catch(e){}throw new Error(m||('Server error '+res.status))}
   return res.json();
 }
-function toast(m,long){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),long?9000:4000)}
+function toast(m,long){const t=$('#toast');if(!t)return;t.onclick=()=>t.classList.remove('on');const host=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(!t)return;if(t.parentElement!==host)host.appendChild(t);const df=host.tagName==='DIALOG'&&host.querySelector('.df');t.style.bottom=df?(df.getBoundingClientRect().height+(innerHeight-host.getBoundingClientRect().bottom)+10)+'px':'';t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),long?9000:4000)}
 
 function seed(){
   const mk=(type,operator,well,county,entity,afe,recv,period,step,notes,extra)=>{
@@ -300,6 +316,7 @@ const dueLabel=r=>{if(r.step===5)return'Closed';const d=left(r);return d<0?(-d)+
 const lastNote=r=>(r.notes||[]).length?r.notes[r.notes.length-1]:null;
 
 function render(){
+  const ae=document.activeElement,keepOpen=ae&&ae.closest&&ae.closest('#rows,#tiles,#days')?(ae.dataset.open||ae.dataset.tile||null):null;
   const all=data(),open=all.filter(r=>r.step<5);
   const late=open.filter(r=>left(r)<0).length, week=open.filter(r=>left(r)<=7).length;
   $('#summary').textContent=open.length+' open, '+week+' due within 7 days'+(late?', '+late+' overdue':'')+'. Today is '+today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'.';
@@ -323,6 +340,7 @@ function render(){
     <td>${esc(r.type)}</td><td class="num">${esc(money(r.afe))}</td>
     <td><div class="slip" aria-hidden="true">${[1,2,3,4,5].map(s=>`<i class="${r.step>s||r.step===5?'d':r.step===s?'c':''}"></i>`).join('')}</div><div class="stepname">${esc(STEPS[r.step])}${r.hold?'<span class="hold">On hold</span>':''}</div></td>
     <td><div class="note">${ln?esc(ln.who+': '+ln.text):'<span class="op">No notes yet</span>'}</div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${all.length?'Nothing here. Clear the filter or tap a different tile.':'No proposals yet.'}</td></tr>`;
+  if(keepOpen&&!document.querySelector('dialog[open]')){const el=[...document.querySelectorAll('#rows [data-open],#tiles [data-tile]')].find(x=>x.dataset.open===keepOpen||x.dataset.tile===keepOpen);if(el)el.focus({preventScroll:true})}
 }
 
 const NEXT=[{label:'Send to Johnny',what:'Sent to Johnny'},{label:'Johnny approved, send to Blake',what:'Johnny approved'},{label:'Blake approved, send to Jordan',what:'Blake approved'},{label:'Jordan signed',what:'Jordan signed'},{label:'Record return to operator',what:'ret'}];
@@ -332,6 +350,7 @@ function openRec(id,keep){
   const na=NEXT[r.step],ed=role==='edit';
   const kept=keep?{note:($('#noteT')||{}).value||'',elec:($('#elec')||{}).value,retD:($('#retD')||{}).value}:{note:''};
   const myFiles=files.filter(f=>f.rec===id);
+  const tst=$('#toast');
   d.innerHTML=`<div class="dh"><div><p class="sub" style="margin:0 0 4px">${esc(r.type)} · ${esc(r.operator)}</p><h2 id="recH">${esc(r.well)}</h2>
     <p class="sub"><span class="pill ${tone(r)}">${esc(dueLabel(r))}</span> Response due ${esc(fmtDate(r.due))}${r.rig?' (rig on location, 48 hours)':''}</p></div><button type="button" class="link" data-close>Close</button></div>
   <div class="db">
@@ -347,9 +366,13 @@ function openRec(id,keep){
       ${ed?`<div class="addnote"><textarea id="noteT" aria-label="Add a note" placeholder="Add a note as ${esc($('#actor').value)}"></textarea><button type="button" id="noteB">Add</button></div>`:''}</div>
     <div class="sec"><h3>History</h3><ul class="thread">${(r.history||[]).map(h=>`<li><small>${esc(h.t||'Earlier')}</small> ${esc(h.who)}: ${esc(h.what)}</li>`).join('')}</ul></div>
   </div>
-  ${ed?`<div class="df">${r.step>=1&&r.step<=3?`<button type="button" id="holdB">${r.hold?'Take off hold':'Put on hold'}</button>`:''}${na?`<button type="button" class="pri" id="advB">${esc(na.label)}</button>`:''}</div>`:''}`;
+  ${ed?`<div class="df"><button type="button" id="editB">Edit details</button>${r.step>=1?`<button type="button" id="backB">${r.step===5?'Reopen':'Send back'}</button>`:''}${r.step>=1&&r.step<=3?`<button type="button" id="holdB">${r.hold?'Take off hold':'Put on hold'}</button>`:''}${na?`<button type="button" class="pri" id="advB">${esc(na.label)}</button>`:''}</div>`:''}`;
+  if(tst&&!document.body.contains(tst))d.appendChild(tst);
   if(keep){if($('#noteT'))$('#noteT').value=kept.note;if(kept.elec&&$('#elec'))$('#elec').value=kept.elec;if(kept.retD&&$('#retD'))$('#retD').value=kept.retD}
-  d.dataset.id=id;if(!d.open)d.showModal();
+  const moved=keep&&d.open&&d.dataset.id===id&&d.dataset.step!==String(r.step);
+  d.dataset.id=id;d.dataset.step=r.step;if(!d.open){d.showModal();pushDlg()}
+  if(moved){toast('Someone else moved this proposal to '+STEPS[r.step]+'. Check it before pressing anything.',true);
+    d.querySelectorAll('.df button').forEach(b=>{b.disabled=true;setTimeout(()=>{b.disabled=false},2500)})}
 }
 function refreshDialog(force){
   const d=$('#rec');if(!d.open)return;
@@ -357,13 +380,29 @@ function refreshDialog(force){
   openRec(d.dataset.id,true);
 }
 const clone=r=>JSON.parse(JSON.stringify(r));
+function okToClose(){const t=($('#noteT')||{}).value||'';return !t.trim()||window.confirm('Discard the note you typed?')}
+$('#rec').addEventListener('cancel',e=>{if(!okToClose())e.preventDefault()});
+$('#rec').addEventListener('close',()=>{const id=$('#rec').dataset.id;setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const r=[...document.querySelectorAll('#rows [data-open]')].find(x=>x.dataset.open===id);if(r)r.focus({preventScroll:true})},0)});
+// Back closes an open dialog instead of leaving the site (one reusable history entry; no history.back() calls, so no races)
+function pushDlg(){try{if(!(history.state&&history.state.pdDlg))history.pushState({pdDlg:1},'')}catch(e){}}
+window.addEventListener('popstate',()=>{const o=[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='whoD');
+  if(!o.length)return;const d=o[o.length-1];if(d.id==='rec'&&!okToClose()||d.id==='newD'&&formDirty()&&!window.confirm(editing?'Discard your changes?':'Discard this proposal?')){pushDlg();return}d.close()});
+// Tab stays inside the open dialog
+document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const d=[...document.querySelectorAll('dialog[open]')].pop();if(!d)return;
+  const f=[...d.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+  const i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus()}});
 const me=()=>$('#actor').value;
 $('#rec').addEventListener('click',async e=>{
   const d=$('#rec'),cur=recs[d.dataset.id];if(!cur)return;
-  if(e.target.closest('[data-close]'))return d.close();
+  if(e.target.closest('[data-close]')){if(okToClose())d.close();return}
   const fb=e.target.closest('[data-file]');if(fb)return openFile(fb.dataset.file);
   if(busy)return;
+  if(e.target.id==='editB'){openForm(cur.b);return}
+  if(/^(advB|holdB|backB)$/.test(e.target.id)&&String(cur.b.step)!==d.dataset.step){openRec(d.dataset.id,true);toast('This proposal moved to '+STEPS[cur.b.step]+' while it was open. Check it, then press again.',true);return}
   const r=clone(cur.b);r.history=r.history||[];r.notes=r.notes||[];
+  if(e.target.id==='backB'){const t=($('#noteT')||{}).value?.trim();if(!t)return toast('Add a note saying why it is going back, then press '+(r.step===5?'Reopen':'Send back')+'.',true);
+    const to=r.step-1;r.notes.push({who:me(),t:stamp(),text:t});if(r.step===5){delete r.election;delete r.returned}r.step=to;r.hold=false;
+    r.history.push({t:stamp(),who:me(),what:'Sent back to '+STEPS[to]});if(await save(r,'Sent back to '+STEPS[to]+'.'))$('#noteT')&&($('#noteT').value='');return}
   if(e.target.id==='noteB'){const t=$('#noteT').value.trim();if(!t)return toast('Type a note first.');
     r.notes.push({who:me(),t:stamp(),text:t});if(await save(r,'Note added.'))$('#noteT')&&($('#noteT').value='');return}
   if(e.target.id==='holdB'){const t=($('#noteT')||{}).value?.trim();if(!r.hold&&!t)return toast('Add a note saying why it is on hold, then press Put on hold.',true);
@@ -382,6 +421,8 @@ document.addEventListener('click',e=>{
 $('#rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-open]');if(o)openRec(o.dataset.open)}});
 ['#q','#typeF','#showClosed'].forEach(s=>$(s).addEventListener('input',render));
 const a0=ls.get('actor');if(a0)$('#actor').value=a0;
+$('#whoD').addEventListener('click',e=>{const b=e.target.closest('[data-who]');if(!b)return;$('#actor').value=b.dataset.who;ls.set('actor',b.dataset.who);$('#whoD').close();toast('Acting as '+b.dataset.who+'.')});
+$('#whoD').addEventListener('cancel',e=>e.preventDefault());
 $('#actor').addEventListener('change',e=>ls.set('actor',e.target.value));
 
 // ---------- new proposal ----------
@@ -389,11 +430,32 @@ const nf=$('#newF'),F=n=>nf.elements[n];
 $('#entSel').innerHTML=ENTITIES.map(x=>`<option>${esc(x)}</option>`).join('');
 function calcDue(){const rec=F('received').value;if(!rec)return;const p=F('rig').checked?2:Math.max(1,+F('period').value||30);F('due').value=iso(add(parse(rec),p))}
 ['received','period','rig'].forEach(n=>F(n).addEventListener('input',()=>{if(n==='rig')F('period').value=F('rig').checked?2:30;calcDue()}));
-$('#newBtn').addEventListener('click',()=>{nf.reset();F('received').value=iso(today);calcDue();
-  $('#ops').innerHTML=[...new Set(data().map(r=>r.operator))].map(o=>`<option value="${esc(o)}">`).join('');$('#newD').showModal();F('operator').focus()});
-$('#newD').addEventListener('click',e=>{if(e.target.closest('[data-close]'))$('#newD').close()});
-$('#newD').addEventListener('cancel',e=>{if(F('operator').value||F('well').value){if(!window.confirm('Discard this new proposal?'))e.preventDefault()}});
+let editing=null;
+const formDirty=()=>editing?['operator','well','county','afe','received','period','due','note'].some(n=>String(F(n).value)!==String(editing.__f[n]??'')):!!(F('operator').value||F('well').value||F('note').value);
+function openForm(r){nf.reset();editing=r?clone(r):null;
+  $('#ops').innerHTML=[...new Set(data().map(x=>x.operator))].map(o=>`<option value="${esc(o)}">`).join('');
+  $('#newH').textContent=r?'Edit proposal details':'Log a new proposal';$('#newSub').textContent=r?'Changes are stamped in the history.':'From the mailed packet. The response date fills in from the election period.';
+  $('#newSave').textContent=r?'Save changes':'Add to queue';
+  if(r){for(const n of ['type','operator','well','county','entity','received','period','due'])F(n).value=r[n]??'';F('afe').value=r.afe||'';F('rig').checked=!!r.rig;
+    editing.__f={operator:F('operator').value,well:F('well').value,county:F('county').value,afe:F('afe').value,received:F('received').value,period:F('period').value,due:F('due').value,note:''};}
+  else{F('received').value=iso(today);calcDue()}
+  const nd=$('#newD');if($('#rec').open)$('#rec').close();nd.showModal();pushDlg();F('operator').focus()}
+$('#newBtn').addEventListener('click',()=>openForm(null));
+$('#newD').addEventListener('click',e=>{if(e.target.closest('[data-close]')){if(!formDirty()||window.confirm(editing?'Discard your changes?':'Discard this proposal?'))$('#newD').close()}});
+$('#newD').addEventListener('cancel',e=>{if(formDirty()&&!window.confirm(editing?'Discard your changes?':'Discard this proposal?'))e.preventDefault()});
+nf.addEventListener('invalid',e=>{if(!nf.querySelector(':invalid:focus')){const f=nf.querySelector(':invalid');f&&f.focus()}},true);
 nf.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;if(!F('due').value)calcDue();
+  if(editing){const cur=recs[editing.id];if(!cur){toast('This proposal no longer exists.',true);return}
+    const r=clone(cur.b),ch=[];const set=(k,v,label)=>{if(String(r[k]??'')!==String(v??'')){ch.push(label);r[k]=v}};
+    set('type',F('type').value,'type');set('operator',F('operator').value.trim(),'operator');set('well',F('well').value.trim(),'well');set('county',F('county').value.trim(),'county');
+    set('entity',F('entity').value,'entity');set('afe',+F('afe').value||0,'AFE');set('received',F('received').value,'date received');set('period',+F('period').value||30,'election period');
+    set('due',F('due').value,'response due');set('rig',F('rig').checked,'rig on location');
+    const list=[...F('file').files],note=F('note').value.trim();
+    if(note)r.notes=(r.notes||[]).concat([{who:me(),t:stamp(),text:note}]);
+    if(!ch.length&&!note&&!list.length){$('#newD').close();return}
+    if(ch.length)r.history=(r.history||[]).concat([{t:stamp(),who:me(),what:'Edited '+ch.join(', ')}]);
+    $('#newSave').disabled=true;try{if(await save(r,ch.length?'Saved: '+ch.join(', ')+'.':'Saved.')){$('#newD').close();if(list.length)await upload(r.id,list);openRec(r.id)}}finally{$('#newSave').disabled=false}
+    return}
   const r={id:newId(),type:F('type').value,operator:F('operator').value.trim(),well:F('well').value.trim(),county:F('county').value.trim(),entity:F('entity').value,
     afe:+F('afe').value||0,received:F('received').value,period:+F('period').value||30,due:F('due').value,rig:F('rig').checked,step:0,hold:false,files:[],
     notes:F('note').value.trim()?[{who:me(),t:stamp(),text:F('note').value.trim()}]:[],history:[{t:stamp(),who:me(),what:'Logged and scanned'}]};
@@ -415,6 +477,7 @@ async function start(c){
   let j;try{j=await rpc('pd_pull',{p_code:code})}catch(e){$('#gateMsg').textContent='Could not reach the server. Check the connection.';return}
   if(!j.ok){signOut('That code was not accepted. Check it and try again.');return}
   ls.set('code',code);$('#gate').hidden=true;$('#app').hidden=false;rev=-1;await pull();
+  if(role==='edit'&&!ls.get('actor')&&!$('#whoD').open)$('#whoD').showModal();
 }
 $('#gateF').addEventListener('submit',e=>{e.preventDefault();start($('#codeIn').value)});
 const hm=location.hash.match(/k=([A-Za-z0-9-]+)/);
