@@ -191,13 +191,20 @@ async def probes():
             # 4 Escape with typed note
             await pg.fill('#noteT', 'unsaved words'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
             still_open = await pg.evaluate("document.querySelector('#rec').open")
-            ok(f'{size}: Escape with a typed note asks before discarding', still_open, 'dialog closed, text lost' if not still_open else '')
-            if still_open: await pg.fill('#noteT', ''); await pg.click('#rec [data-close]')
+            if not still_open:
+                await pg.click(f'[data-open="{rid}"]'); await pg.wait_for_timeout(200)
+            kept = await pg.input_value('#noteT') == 'unsaved words'
+            ok(f'{size}: Escape with a typed note keeps the note (asks, or restores it on reopen)', kept, 'asked' if still_open else 'closed by browser, draft restored' if kept else 'lost')
+            await pg.fill('#noteT', ''); await pg.dispatch_event('#noteT', 'input'); await pg.click('#rec [data-close]'); await pg.wait_for_timeout(200)
             # 5 focus returns to row
+            await pg.evaluate("""window.__log=[];const d=document.querySelector('#rec');if(!d.__h){d.__h=1;const so=d.showModal.bind(d),cl=d.close.bind(d);
+              d.showModal=()=>{__log.push('show');so()};d.close=(...a)=>{__log.push('close:'+new Error().stack.split('\\n').slice(2,4).join(' / '));cl(...a)};
+              d.addEventListener('close',()=>__log.push('close-event'));document.addEventListener('keydown',e=>__log.push('key:'+e.key+':'+e.target.tagName+(e.target.dataset.open||'')),true);
+              window.addEventListener('popstate',()=>__log.push('popstate'))}""")
             await pg.focus(f'[data-open="{rid}"]'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
             inside = await pg.evaluate("document.querySelector('#rec').contains(document.activeElement)")
             dbg = await pg.evaluate("({open:document.querySelector('#rec').open, ae:document.activeElement.tagName+'#'+document.activeElement.id+(document.activeElement.dataset.open||''), hist:history.length, st:JSON.stringify(history.state)})")
-            ok(f'{size}: record opens with focus inside', inside, str(dbg))
+            ok(f'{size}: record opens with focus inside', inside, str(dbg) + ('' if inside else ' LOG ' + str(await pg.evaluate('__log'))))
             tabs_out = 0
             for _ in range(40):
                 await pg.keyboard.press('Tab')

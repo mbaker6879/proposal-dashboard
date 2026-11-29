@@ -277,6 +277,23 @@ async function pull(){
   if(!j.records.length&&role==='edit'&&j.demo&&!ls.get('seeded:'+code.slice(0,6))){ls.set('seeded:'+code.slice(0,6),'1');busy=true;
     try{for(const r of seed()){const s=await rpc('pd_save',{p_code:code,p_id:r.id,p_body:r,p_base:0});if(s.ok)recs[r.id]={r:s.rev,b:r}}}finally{busy=false}}
   render();refreshDialog();
+  if(j.demo&&role==='edit')attachDemoPackets();
+}
+// Demo workspace only: attach the fictional proposal packet for each demo record that still shows a placeholder
+let demoBusy=false;const demoTried=new Set();
+const slugOf=w=>String(w).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function attachDemoPackets(){
+  if(demoBusy||busy)return;const todo=data().filter(r=>(r.files||[]).some(f=>/placeholder/.test(f.name))&&!demoTried.has(r.id));if(!todo.length)return;
+  demoBusy=true;let n=0;
+  try{for(const r of todo){demoTried.add(r.id);
+      if(!files.some(f=>f.rec===r.id)){let t;try{t=await fetch('/demo-packets/'+slugOf(r.well)+'.txt',{cache:'no-store'})}catch(e){continue}
+        if(!t.ok)continue;const d=(await t.text()).trim();if(!d||d.length>1500000)continue;
+        const j=await rpc('pd_file_put',{p_code:code,p_file:crypto.randomUUID(),p_record:r.id,p_name:'Proposal packet, '+r.well+'.pdf',p_mime:'application/pdf',p_size:atob(d).length,p_chunks:1,p_seq:0,p_data:d});
+        if(!j.ok)continue;n++}
+      const cur=recs[r.id];if(!cur)continue;const b=clone(cur.b);b.files=(b.files||[]).filter(f=>!/placeholder/.test(f.name));
+      await rpc('pd_save',{p_code:code,p_id:r.id,p_body:b,p_base:cur.r})}}
+  finally{demoBusy=false}
+  rev=-1;if(n)toast('Attached '+n+' demo proposal packet'+(n>1?'s':'')+'.');pull();
 }
 async function save(r,okMsg){
   const cur=recs[r.id];busy=true;
@@ -368,6 +385,7 @@ function openRec(id,keep){
   </div>
   ${ed?`<div class="df"><button type="button" id="editB">Edit details</button>${r.step>=1?`<button type="button" id="backB">${r.step===5?'Reopen':'Send back'}</button>`:''}${r.step>=1&&r.step<=3?`<button type="button" id="holdB">${r.hold?'Take off hold':'Put on hold'}</button>`:''}${na?`<button type="button" class="pri" id="advB">${esc(na.label)}</button>`:''}</div>`:''}`;
   if(tst&&!document.body.contains(tst))d.appendChild(tst);
+  if(!keep&&$('#noteT')&&drafts[id])$('#noteT').value=drafts[id];
   if(keep){if($('#noteT'))$('#noteT').value=kept.note;if(kept.elec&&$('#elec'))$('#elec').value=kept.elec;if(kept.retD&&$('#retD'))$('#retD').value=kept.retD}
   const moved=keep&&d.open&&d.dataset.id===id&&d.dataset.step!==String(r.step);
   d.dataset.id=id;d.dataset.step=r.step;if(!d.open){d.showModal();pushDlg()}
@@ -380,6 +398,8 @@ function refreshDialog(force){
   openRec(d.dataset.id,true);
 }
 const clone=r=>JSON.parse(JSON.stringify(r));
+const drafts={};
+document.addEventListener('input',e=>{if(e.target.id==='noteT'){const id=$('#rec').dataset.id;if(id)drafts[id]=e.target.value}});
 function okToClose(){const t=($('#noteT')||{}).value||'';return !t.trim()||window.confirm('Discard the note you typed?')}
 $('#rec').addEventListener('cancel',e=>{if(!okToClose())e.preventDefault()});
 $('#rec').addEventListener('close',()=>{const id=$('#rec').dataset.id;setTimeout(()=>{if(document.querySelector('dialog[open]'))return;const r=[...document.querySelectorAll('#rows [data-open]')].find(x=>x.dataset.open===id);if(r)r.focus({preventScroll:true})},0)});
@@ -402,12 +422,12 @@ $('#rec').addEventListener('click',async e=>{
   const r=clone(cur.b);r.history=r.history||[];r.notes=r.notes||[];
   if(e.target.id==='backB'){const t=($('#noteT')||{}).value?.trim();if(!t)return toast('Add a note saying why it is going back, then press '+(r.step===5?'Reopen':'Send back')+'.',true);
     const to=r.step-1;r.notes.push({who:me(),t:stamp(),text:t});if(r.step===5){delete r.election;delete r.returned}r.step=to;r.hold=false;
-    r.history.push({t:stamp(),who:me(),what:'Sent back to '+STEPS[to]});if(await save(r,'Sent back to '+STEPS[to]+'.'))$('#noteT')&&($('#noteT').value='');return}
+    r.history.push({t:stamp(),who:me(),what:'Sent back to '+STEPS[to]});if(await save(r,'Sent back to '+STEPS[to]+'.'))($('#noteT')&&($('#noteT').value=''),delete drafts[r.id]);return}
   if(e.target.id==='noteB'){const t=$('#noteT').value.trim();if(!t)return toast('Type a note first.');
-    r.notes.push({who:me(),t:stamp(),text:t});if(await save(r,'Note added.'))$('#noteT')&&($('#noteT').value='');return}
+    r.notes.push({who:me(),t:stamp(),text:t});if(await save(r,'Note added.'))($('#noteT')&&($('#noteT').value=''),delete drafts[r.id]);return}
   if(e.target.id==='holdB'){const t=($('#noteT')||{}).value?.trim();if(!r.hold&&!t)return toast('Add a note saying why it is on hold, then press Put on hold.',true);
     if(!r.hold)r.notes.push({who:me(),t:stamp(),text:t});r.hold=!r.hold;r.history.push({t:stamp(),who:me(),what:r.hold?'Put on hold':'Taken off hold'});
-    if(await save(r,r.hold?'Put on hold.':'Taken off hold.'))$('#noteT')&&($('#noteT').value='');return}
+    if(await save(r,r.hold?'Put on hold.':'Taken off hold.'))($('#noteT')&&($('#noteT').value=''),delete drafts[r.id]);return}
   if(e.target.id==='advB'){const na=NEXT[r.step];if(!na)return;
     if(na.what==='ret'){r.election=$('#elec').value;r.returned=$('#retD').value||iso(today);r.step=5;r.history.push({t:stamp(),who:me(),what:'Returned to operator: '+r.election});await save(r,'Closed. Election recorded as '+r.election+'.');return}
     r.step++;r.hold=false;r.history.push({t:stamp(),who:me(),what:na.what});await save(r,na.what+'. Now at '+STEPS[r.step]+'.')}
