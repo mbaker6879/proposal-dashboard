@@ -13,7 +13,11 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', 'public')
 OUT = '/tmp/ux'
 EDIT, VIEW = 'ABCDEFGHJKABCDEFGHJK', 'VVVVVVVVVVVVVVVVVVVV'
 SIZES = {'desk': dict(viewport={'width': 1366, 'height': 800}),
-         'phone': dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)}
+         'phone': dict(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2),
+         'phone_dark': dict(viewport={'width': 393, 'height': 760}, has_touch=True, is_mobile=True, device_scale_factor=2, color_scheme='dark')}
+FONT_CSS = """@font-face{font-family:'Montserrat';font-weight:100 900;src:url(https://pd.local/_fonts/mont.ttf)}
+@font-face{font-family:'Playfair Display';font-weight:400 900;src:url(https://pd.local/_fonts/pf.ttf)}"""
+FONT_DIR = os.environ.get('PD_FONTS', '/tmp/fonts')
 
 
 class DB:
@@ -86,6 +90,10 @@ async def page_for(b, db, size, code=EDIT, fast=True, actor='Samantha'):
         if 'supabase.co' in u:
             fn = u.rsplit('/', 1)[1]
             await r.fulfill(status=200, content_type='application/json', body=json.dumps(db.rpc(fn, json.loads(r.request.post_data or '{}'))))
+        elif u.startswith('https://pd.local/_fonts/'):
+            await r.fulfill(path=os.path.join(FONT_DIR, u.rsplit('/', 1)[1]), content_type='font/ttf', headers={'access-control-allow-origin': '*'})
+        elif 'fonts.googleapis.com' in u:
+            await r.fulfill(status=200, content_type='text/css', body=FONT_CSS)
         elif u.startswith('https://pd.local/'):
             p = u[len('https://pd.local'):].split('#')[0].split('?')[0]
             p = '/index.html' if p == '/' else p
@@ -161,7 +169,7 @@ async def probes():
         res.append((name, bool(cond), detail)); print(('PASS ' if cond else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        for size in SIZES:
+        for size in ('desk', 'phone'):
             print(f'\n===== {size} =====')
             db = DB()
             ctx, pg = await page_for(b, db, size)
